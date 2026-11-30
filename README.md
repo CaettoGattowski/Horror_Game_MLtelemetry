@@ -2,6 +2,8 @@
 
 ## Overview
 
+SOS THIS PROJECT serves as the first assignment(soon to add the 2nd assignment inside as well) for the class of Computational Intelligence and Statistical Learning which is in my first semester of the master's degree with title: Digital Media and Computational Intelligence.
+
 This project explores the application of Machine Learning techniques to horror game telemetry, focusing on player difficulty adaptation and threat encounter prediction/categorization.
 
 The main goal is to investigate how gameplay-related features can be used to model difficulty levels and threat-related events, and to compare the performance of different machine learning algorithms across classification and regression tasks.
