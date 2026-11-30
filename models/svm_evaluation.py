@@ -435,6 +435,58 @@ def print_tuned_parameters(results_df):
             if key != "max_iter" and key != "tol":
                 print(f"    {key}: {value}")
 
+# PARAMETER TABLE PRINT
+
+def print_best_parameters_table(results_df):
+
+    tuned_df = results_df[results_df["tuned"] == True].copy()
+
+    if tuned_df.empty:
+        print("\nNo tuned results available.")
+        return
+
+    # Keep only tuned parameters, excluding parameters that are not part of the grid
+    def extract_tuned_params(row):
+        params = json.loads(row["hyperparameters"])
+        kernel = row["kernel"]
+
+        tuned_keys = set().union(*[candidate.keys() for candidate in PARAMETER_GRID[kernel]])
+
+        return {key: params[key] for key in tuned_keys if key in params}
+
+    tuned_df["tuned_parameters"] = tuned_df.apply(extract_tuned_params, axis=1)
+
+    # Convert parameter dictionaries to a consistent string representation
+    tuned_df["tuned_parameters"] = tuned_df["tuned_parameters"].apply(lambda p: json.dumps(p, sort_keys=True))
+
+    # Count each configuration only once per fold
+    tuned_df = tuned_df.drop_duplicates(subset=["dataset", "task", "kernel", "fold", "tuned_parameters"])
+
+    grouped = (tuned_df.groupby(["dataset", "task", "kernel", "tuned_parameters"])["fold"].nunique().reset_index(name="selected_folds"))
+
+    # Select the most frequently chosen configuration for each kernel
+    best = (grouped.sort_values("selected_folds", ascending=False).drop_duplicates(["dataset", "task", "kernel"]))
+
+    print("\n" + "=" * 70)
+    print("BEST TUNED PARAMETERS (MOST FREQUENT CONFIGURATION ACROSS OUTER FOLDS)")
+    print("=" * 70)
+
+    for _, row in best.iterrows():
+
+        params = json.loads(row["tuned_parameters"])
+
+        print(f"\nDataset: {row['dataset']}")
+        print(f"Task: {row['task']}")
+        print(f"Kernel: {row['kernel']}")
+        print(f"Selected in folds: {row['selected_folds']}/5")
+        print("Best Parameters:")
+
+        for key, value in params.items():
+            print(f"    {key}: {value}")
+
+    print("\n" + "=" * 70)
+
+
 # MAIN
 
 def run_evaluation():
@@ -464,7 +516,9 @@ def run_evaluation():
     # convert results to dataframe
     results_df = pd.DataFrame(all_results)
 
-    
+    if TUNE:
+        print_best_parameters_table(results_df)
+
     # output paths
     output_directory = Path("reports/project_A_SVM")
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -476,8 +530,8 @@ def run_evaluation():
     # save raw results
     results_df.to_csv(raw_output_path, index=False)
 
-    if TUNE:
-        print_tuned_parameters(results_df)
+    #if TUNE:
+        #print_tuned_parameters(results_df)
 
     # save summary
     summary_df = create_summary(results_df)
