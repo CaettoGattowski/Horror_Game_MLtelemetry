@@ -2,7 +2,7 @@
 
 ## Overview
 
-This project serves as the first assignment (with the possibility of adding a second assignment in the future) for the course **Computational Intelligence and Statistical Learning**, part of the first semester of the master's degree in **Digital Media and Computational Intelligence**.
+This project serves as the first assignment for the course **Computational Intelligence and Statistical Learning**, part of the first semester of the master's degree in **Digital Media and Computational Intelligence**.
 
 The project explores the application of Machine Learning techniques to horror game telemetry, focusing on player difficulty adaptation and threat encounter prediction and categorization.
 
