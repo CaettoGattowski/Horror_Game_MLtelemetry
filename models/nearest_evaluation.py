@@ -22,7 +22,7 @@ MODELS = ["Nearest Neighbor", "Nearest Class Centroid"]
 # DATASET / FOLDS
 
 DATASETS = {
-    "addaptive_difficulty": get_adaptive_classification_folds,
+    "adaptive_difficulty": get_adaptive_classification_folds,
     "threat_encounter": get_threat_classification_folds
 }
 

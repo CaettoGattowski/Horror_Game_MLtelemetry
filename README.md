@@ -2,13 +2,13 @@
 
 ## Overview
 
-SOS THIS PROJECT serves as the first assignment(soon to add the 2nd assignment inside as well) for the class of Computational Intelligence and Statistical Learning which is in my first semester of the master's degree with title: Digital Media and Computational Intelligence.
+This project serves as the first assignment (with the possibility of adding a second assignment in the future) for the course **Computational Intelligence and Statistical Learning**, part of the first semester of the master's degree in **Digital Media and Computational Intelligence**.
 
-This project explores the application of Machine Learning techniques to horror game telemetry, focusing on player difficulty adaptation and threat encounter prediction/categorization.
+The project explores the application of Machine Learning techniques to horror game telemetry, focusing on player difficulty adaptation and threat encounter prediction and categorization.
 
 The main goal is to investigate how gameplay-related features can be used to model difficulty levels and threat-related events, and to compare the performance of different machine learning algorithms across classification and regression tasks.
 
-The project combines synthetic gameplay telemetry datasets, preprocessing pipelines, cross-validation, baseline model evaluation, hyperparameter tuning, and comparative analysis.
+The project combines synthetic gameplay telemetry datasets, preprocessing pipelines, cross-validation, baseline model evaluation, hyperparameter tuning, dimensionality reduction, and comparative analysis.
 
 ## Project Scope
 
@@ -21,7 +21,7 @@ The experiments are conducted using synthetic telemetry data. They are intended 
 
 ## Datasets
 
-Two datasets are used in Project A:
+Two datasets are used throughout the project:
 
 | Dataset | Samples | Features | Classification Target | Regression Target |
 |---|---:|---:|---|---|
@@ -63,8 +63,8 @@ SVM-based models are evaluated using different kernel configurations:
 
 Both classification and regression variants are investigated:
 
-- **SVM** for classification
-- **SVR** for regression
+- **SVM** for classification.
+- **SVR** for regression.
 
 Experiments include baseline configurations as well as hyperparameter-tuned models.
 
@@ -76,6 +76,34 @@ Additional classification models are included as comparison baselines:
 - **Nearest Class Centroid (NCC):** Assigns samples to the class whose centroid is closest in feature space.
 
 These models provide alternative approaches to classification and help evaluate how different learning strategies perform on the telemetry datasets.
+
+### Kernel Principal Component Analysis and Linear Discriminant Analysis
+
+Project B introduces a dimensionality-reduction and classification approach based on two sequential techniques:
+
+- **Kernel Principal Component Analysis (KPCA):** Applies a kernel-based transformation to map the original feature space into a new representation, allowing nonlinear structures in the data to be captured.
+- **Linear Discriminant Analysis (LDA):** Uses the transformed feature representation to perform supervised classification.
+
+The two methods are combined in a pipeline:
+
+`StandardScaler → KernelPCA → LinearDiscriminantAnalysis`
+
+Different KPCA kernel configurations are investigated:
+
+- Linear
+- RBF
+- Polynomial
+
+Hyperparameter selection is performed through inner cross-validation using Macro F1-score.
+
+KPCA constructs a kernel matrix whose memory requirements grow quadratically with the number of training samples. For this reason, Project B uses fixed maximum training subsets:
+
+| Dataset | Maximum Training Subset |
+|---|---:|
+| Adaptive Difficulty | 24,000 |
+| Threat Encounter | 2,400 |
+
+These limits apply to the training data used by the KPCA evaluation, not to the total dataset size.
 
 ## Experimental Methodology
 
@@ -90,6 +118,8 @@ The evaluation methodology is designed to provide a consistent comparison betwee
 - Hyperparameter selection through inner cross-validation
 
 Hyperparameter tuning is performed using a 3-fold inner cross-validation process. Classification models are tuned using Macro F1, while regression models are tuned using R².
+
+For Project B, the KPCA and LDA transformations are included in a scikit-learn pipeline. This ensures that feature scaling and dimensionality reduction are fitted within the training process rather than using information from the validation data.
 
 ## Evaluation Metrics
 
@@ -121,8 +151,59 @@ The experiments investigate:
 - Regression performance using R², MAE, and RMSE
 
 Comparative visualizations are generated to summarize the results across datasets and tasks.
-The following figure showcases the comparison of the results across 30k samples of Dataset 1 and 3k samples of Dataset 2
-![alt text](image.png)
+
+The following figure showcases the comparison of the results across the full datasets of 30,000 samples for Adaptive Difficulty and 3,000 samples for Threat Encounter.
+
+![Project A Model Comparison](image.png)
+
+## Project B — Kernel PCA + LDA and Model Comparison
+
+Project B extends the experiments of Project A by introducing **Kernel Principal Component Analysis (KPCA) combined with Linear Discriminant Analysis (LDA)**.
+
+The main objective is to investigate whether a kernel-based feature-space transformation can provide a useful representation of the gameplay telemetry data for classification.
+
+The KPCA + LDA pipeline is evaluated on both datasets:
+
+- **Adaptive Difficulty:** Classification of `difficulty_category`.
+- **Threat Encounter:** Classification of `encounter_category`.
+
+The evaluation follows the same general experimental framework of Project A, using 5-fold outer cross-validation, a fixed random seed, and 3-fold inner cross-validation for hyperparameter selection.
+
+Due to the computational and memory requirements of Kernel PCA, the evaluation uses maximum training subsets of 24,000 samples for Adaptive Difficulty and 2,400 samples for Threat Encounter.
+
+### Model Comparison
+
+The results of Project B are compared with the classification results already obtained in Project A.
+
+The comparison includes:
+
+- KPCA + LDA
+- SVM with Linear kernel
+- SVM with Polynomial kernel
+- SVM with RBF kernel
+- SVM with Combined kernel
+- 1-Nearest Neighbor
+- Nearest Class Centroid
+
+The comparison uses the following metrics:
+
+- **Accuracy**
+- **Macro F1-score**
+- **Training Time**
+
+For each dataset, the comparison visualization uses the results corresponding to the largest available training size for each model. Accuracy and Macro F1 are presented together, while standard deviation is used to illustrate the variation across the cross-validation folds.
+
+The purpose of this comparison is to examine the relative performance of the KPCA + LDA approach against the classification methods investigated in Project A.
+
+The following figure presents the classification model comparison for both datasets.
+
+![Project B Classification Model Comparison](reports/project_B_KPCA_LDA/model_comparison/project_B_final_comparison.png)
+
+### Project B Limitations
+
+The KPCA + LDA experiment focuses on classification. It does not replace the regression experiments conducted in Project A.
+
+Furthermore, the maximum training subsets used for KPCA are determined by its computational and memory requirements. Consequently, the KPCA results should be interpreted with consideration of the training subset used during its evaluation.
 
 ## Goals
 
@@ -132,14 +213,16 @@ The broader goals of this project are to:
 2. Explore threat encounter categorization and threat timing prediction.
 3. Compare different Machine Learning algorithms under a consistent evaluation methodology.
 4. Study the impact of hyperparameter tuning on model performance.
-5. Identify strengths, weaknesses, and trade-offs between model families.
-6. Establish an experimental foundation for future gameplay telemetry modeling.
+5. Investigate the use of dimensionality reduction and transformed feature spaces for gameplay classification.
+6. Identify strengths, weaknesses, and trade-offs between model families.
+7. Establish an experimental foundation for future gameplay telemetry modeling.
 
 ## Limitations
 
 - The datasets are synthetic and do not represent actual player telemetry.
 - Model performance reflects the characteristics of the generated datasets.
 - Results should not be interpreted as evidence of real-world player behavior or production-ready game balancing.
+- Kernel PCA introduces additional computational and memory requirements, which influence the maximum training subset used in Project B.
 - Further validation using real gameplay telemetry would be required before applying these models to a live game.
 
 ## Future Work
@@ -147,7 +230,7 @@ The broader goals of this project are to:
 Potential future directions include:
 
 - Exploring additional Machine Learning algorithms.
-- Investigating dimensionality reduction and feature-space transformations.
+- Investigating alternative dimensionality-reduction techniques and feature-space transformations.
 - Expanding the experimental framework to additional gameplay prediction tasks.
 - Evaluating models using real or more realistic gameplay telemetry.
 - Investigating how predictions could be integrated into adaptive horror game systems.
@@ -156,6 +239,15 @@ Potential future directions include:
 
 This repository is an experimental Machine Learning project focused on horror game telemetry modeling, predictive gameplay systems, and algorithmic evaluation. It is not a complete game implementation or a production-ready adaptive difficulty system.
 
-## Disclaimer 2.0
+## Disclaimer 2.0 — Use of AI Tools
 
-It’s important to disclose the usage of AI help, such as LLM for code and DEEPL for translations. In particular the main method LLMs were used at the start was mainly as a guidance role to help find the appropriate documentation and reference documents in order to read what was needed in order to create the various scripts during the assignment. Then afterwards it helped in evaluating the scripts in either correcting guidance and or giving direct solutions to solve the problem as a form of reinforcement learning throughout the whole project, without that meaning that the AI did everything neither nothing at all. The LLM usage was deemed necessary by myself due to the stressing and time restricting nature of the project that would certainly take me more time to finish. Especially with time consuming tasks and particularly tasks that I found harder such creating the plots and figures, it generated the code that I needed to evaluate and see myself that it gets the job done. Lastly, it certainly helped in the visual comparison of results and data so that I would understand better. But to conclude even though it was of great help and guidance I certainly believe with more time on my hands, I could have done this project with appropriate quality of work.
+It is important to disclose the use of AI-assisted tools, such as Large Language Models (LLMs) for coding assistance and DeepL for translations.
+
+Initially, LLMs were mainly used as a guidance tool to help identify appropriate documentation and reference materials, which I could then study in order to develop the various scripts required for the assignment.
+
+As the project progressed, LLM assistance was also used to review scripts, identify potential issues, suggest corrections, and provide direct solutions when necessary. This support acted as a form of continuous reinforcement throughout the development process, without implying that AI completed the entire project or that it played no role at all.
+
+LLMs were particularly helpful with time-consuming tasks and areas I found more challenging, such as generating plotting and visualization code, comparing experimental results, and improving my understanding of the data. In these cases, generated code was evaluated and tested to determine whether it fulfilled the intended requirements.
+
+The use of AI tools was considered necessary due to the time constraints and demanding nature of the assignment. Although these tools provided significant assistance and guidance, I believe that, given more time, I could have completed the project independently while maintaining an appropriate standard of work.
+
