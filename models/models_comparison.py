@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -9,15 +8,31 @@ SVM_RESULTS = PROJECT_ROOT / "reports/project_A_SVM/tuned_svm_evaluation_results
 
 NEAREST_RESULTS = PROJECT_ROOT / "reports/project_A_SVM/nearest_neighbor_evaluation_results.csv"
 
-KPCA_RESULTS = PROJECT_ROOT / "reports/project_B_KPCA_LDA/kpca_lda_all_fold_results.csv"
+KPCA_LDA_RESULTS = PROJECT_ROOT / "reports/project_B_KPCA_LDA/kpca_lda_all_fold_results.csv"
 
-OUTPUT_DIR = PROJECT_ROOT / "reports/project_B_KPCA_LDA/model_comparison"
+KPCA_SVM_RESULTS = PROJECT_ROOT / "reports/project_B_KPCA_SVM/kpca_svm_all_fold_results.csv"
+
+OUTPUT_DIR = PROJECT_ROOT / "reports/project_B_KPCA_SVM/model_comparison"
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-REQUIRED_COLUMNS = ["dataset", "task", "model", "fold", "training_size", "training_time_seconds", "accuracy", "macro_f1"]
+
+MAX_TRAINING_SIZE = 24000
+
+REQUIRED_COLUMNS = [
+    "dataset",
+    "task",
+    "model",
+    "fold",
+    "training_size",
+    "training_time_seconds",
+    "accuracy",
+    "macro_f1"
+]
+
 
 def load_results(path):
     df = pd.read_csv(path)
+
     missing = [column for column in REQUIRED_COLUMNS if column not in df.columns]
 
     if missing:
@@ -25,36 +40,55 @@ def load_results(path):
 
     return df[df["task"] == "classification"].copy()
 
+
 svm = load_results(SVM_RESULTS)
 
 nearest = load_results(NEAREST_RESULTS)
 
-kpca = load_results(KPCA_RESULTS)
+kpca_lda = load_results(KPCA_LDA_RESULTS)
 
-kpca_dedup_columns = ["dataset", "task", "model", "kernel", "fold", "training_size", "n_components", "gamma", "degree", "coef0"]
+kpca_svm = load_results(KPCA_SVM_RESULTS)
 
-kpca_dedup_columns = [column for column in kpca_dedup_columns if column in kpca.columns]
 
-kpca = kpca.drop_duplicates(subset=kpca_dedup_columns, keep="first")
+kpca_lda_dedup_columns = ["dataset", "task", "model", "fold", "training_size", "kernel", "n_components", "gamma", "degree", "coef0"]
 
-common_sizes = sorted(set(svm["training_size"]) & set(kpca["training_size"]))
+kpca_lda_dedup_columns = [column for column in kpca_lda_dedup_columns if column in kpca_lda.columns]
 
-if not common_sizes:
-    raise ValueError("No common training sizes between SVM and KPCA + LDA.")
+kpca_lda = kpca_lda.drop_duplicates(subset=kpca_lda_dedup_columns, keep="first")
 
-svm = svm[svm["training_size"].isin(common_sizes)].copy()
 
-kpca = kpca[kpca["training_size"].isin(common_sizes)].copy()
+kpca_svm_dedup_columns = [
+    "dataset", "task", "model", "fold", "training_size",
+    "kpca_kernel", "svm_kernel", "kpca_n_components",
+    "kpca_gamma", "kpca_degree", "kpca_coef0",
+    "svm_C", "svm_gamma"
+]
 
-nearest = nearest[nearest["training_size"].isin(common_sizes)].copy()
+kpca_svm_dedup_columns = [column for column in kpca_svm_dedup_columns if column in kpca_svm.columns]
+
+kpca_svm = kpca_svm.drop_duplicates(subset=kpca_svm_dedup_columns, keep="first")
+
+
+svm = svm[svm["training_size"] <= MAX_TRAINING_SIZE].copy()
+
+nearest = nearest[nearest["training_size"] <= MAX_TRAINING_SIZE].copy()
+
+kpca_lda = kpca_lda[kpca_lda["training_size"] <= MAX_TRAINING_SIZE].copy()
+
+kpca_svm = kpca_svm[kpca_svm["training_size"] <= MAX_TRAINING_SIZE].copy()
+
 
 svm["comparison_model"] = "SVM - " + svm["kernel"].astype(str).str.upper()
 
-kpca["comparison_model"] = "KPCA + LDA"
+kpca_lda["comparison_model"] = "KPCA + LDA"
+
+kpca_svm["comparison_model"] = "KPCA + SVM"
 
 nearest["comparison_model"] = nearest["model"].astype(str)
 
-comparison_data = pd.concat([svm, nearest, kpca], ignore_index=True)
+
+comparison_data = pd.concat([svm, nearest, kpca_lda, kpca_svm], ignore_index=True)
+
 
 metrics = ["accuracy", "macro_f1", "training_time_seconds"]
 
@@ -65,31 +99,17 @@ summary.columns = ["_".join(str(part) for part in column if part).rstrip("_") if
 summary.to_csv(OUTPUT_DIR / "model_comparison_summary.csv", index=False)
 
 
-for dataset in sorted(set(svm["dataset"]) & set(kpca["dataset"])):
+for dataset in sorted(comparison_data["dataset"].unique()):
 
-    svm_dataset = svm[svm["dataset"] == dataset].copy()
+    dataset_data = comparison_data[comparison_data["dataset"] == dataset].copy()
 
-    kpca_dataset = kpca[kpca["dataset"] == dataset].copy()
+    dataset_training_sizes = sorted(dataset_data["training_size"].unique())
 
-    nearest_dataset = nearest[nearest["dataset"] == dataset].copy()
-
-    common_sizes = sorted(set(svm_dataset["training_size"]) & set(kpca_dataset["training_size"]))
-
-    svm_dataset = svm_dataset[svm_dataset["training_size"].isin(common_sizes)]
-
-    kpca_dataset = kpca_dataset[kpca_dataset["training_size"].isin(common_sizes)]
-
-    nearest_dataset = nearest_dataset[nearest_dataset["training_size"].isin(common_sizes)]
-
-    svm_dataset["comparison_model"] = "SVM - " + svm_dataset["kernel"].astype(str).str.upper()
-
-    kpca_dataset["comparison_model"] = "KPCA + LDA"
-
-    nearest_dataset["comparison_model"] = nearest_dataset["model"].astype(str)
-
-    dataset_data = pd.concat([svm_dataset, nearest_dataset, kpca_dataset], ignore_index=True)
-
-    for metric, title in [("accuracy", "Accuracy"), ("macro_f1", "Macro F1"), ("training_time_seconds", "Training Time")]:
+    for metric, title in [
+        ("accuracy", "Accuracy"),
+        ("macro_f1", "Macro F1"),
+        ("training_time_seconds", "Training Time")
+    ]:
 
         plt.figure(figsize=(10, 6))
 
@@ -99,14 +119,21 @@ for dataset in sorted(set(svm["dataset"]) & set(kpca["dataset"])):
 
             grouped = model_data.groupby("training_size")[metric].agg(["mean", "std"]).reset_index()
 
-            plt.errorbar(grouped["training_size"], grouped["mean"], yerr=grouped["std"].fillna(0), marker="o", capsize=4, label=model)
+            plt.errorbar(
+                grouped["training_size"],
+                grouped["mean"],
+                yerr=grouped["std"].fillna(0),
+                marker="o",
+                capsize=4,
+                label=model
+            )
 
         plt.title(f"{dataset.replace('_', ' ').title()} - Classification - {title}")
 
         plt.xlabel("Training samples")
         plt.ylabel(title)
 
-        plt.xticks(common_sizes)
+        plt.xticks(dataset_training_sizes)
 
         plt.legend()
 
@@ -115,7 +142,21 @@ for dataset in sorted(set(svm["dataset"]) & set(kpca["dataset"])):
         plt.tight_layout()
 
         plt.savefig(OUTPUT_DIR / f"{dataset}_{metric}_comparison.png", dpi=300)
+
         plt.close()
 
-print(f"Common training sizes: {common_sizes}")
+
+print(f"Maximum training size: {MAX_TRAINING_SIZE}")
+
+print("Available training sizes per model:")
+
+for model in sorted(comparison_data["comparison_model"].unique()):
+    sizes = sorted(
+        comparison_data.loc[
+            comparison_data["comparison_model"] == model,
+            "training_size"
+        ].unique()
+    )
+    print(f"{model}: {sizes}")
+
 print(f"Comparison results saved to: {OUTPUT_DIR}")
