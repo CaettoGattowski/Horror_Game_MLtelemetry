@@ -199,6 +199,41 @@ The following figure presents the classification model comparison for both datas
 
 ![Project B Classification Model Comparison](reports/project_B_KPCA_LDA/model_comparison/project_B_final_comparison.png)
 
+### KPCA + SVM Classification
+
+An additional classification approach was implemented by combining Kernel Principal Component Analysis (KPCA) with a Support Vector Machine (SVM) classifier.
+
+The method consists of three main stages:
+
+1. **Standardization:** StandardScaler is used to standardize the input features.
+2. **Nonlinear Dimensionality Reduction:** Kernel PCA transforms the original feature space into a lower-dimensional representation using different kernel functions.
+3. **Classification:** An SVM classifier is trained using the transformed features to predict the target classes.
+
+The complete pipeline is:
+
+`StandardScaler → KernelPCA → SVC`
+
+The KPCA and SVM hyperparameters are optimized using GridSearchCV with 3-fold inner cross-validation and Macro F1 as the optimization metric. The final evaluation follows the same 5-fold cross-validation strategy used by the other classification approaches.
+
+The KPCA + SVM approach is evaluated alongside:
+- SVM with Linear, Polynomial, RBF and Combined kernels.
+- 1-Nearest Neighbor.
+- Nearest Class Centroid.
+- KPCA + LDA.
+
+![alt text](image-1.png)
+
+
+#### Results and Observations
+
+KPCA + SVM achieves competitive classification performance on the Adaptive Difficulty dataset. At 10,000 training samples, it reaches 72.53% Accuracy and 73.61% Macro F1.
+
+On the Threat Encounter dataset, at 2,400 training samples, it achieves 56.07% Accuracy and 45.11% Macro F1. These results are lower than those obtained by the original SVM approaches and KPCA + LDA.
+
+Although KPCA + SVM provides a nonlinear feature representation before classification, its computational cost is considerably higher than that of the other evaluated methods. This becomes particularly noticeable as the training dataset grows.
+
+Overall, KPCA + SVM demonstrates that combining nonlinear dimensionality reduction with SVM classification is a viable approach, but it does not consistently improve classification performance enough to justify its additional computational cost.
+
 ### Project B Limitations
 
 The KPCA + LDA experiment focuses on classification. It does not replace the regression experiments conducted in Project A.
