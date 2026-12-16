@@ -199,7 +199,7 @@ The following figure presents the classification model comparison for both datas
 
 ![Project B Classification Model Comparison](reports/project_B_KPCA_LDA/model_comparison/project_B_final_comparison.png)
 
-### KPCA + SVM Classification
+## KPCA + SVM Classification
 
 An additional classification approach was implemented by combining Kernel Principal Component Analysis (KPCA) with a Support Vector Machine (SVM) classifier.
 
